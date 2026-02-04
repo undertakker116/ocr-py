@@ -1,0 +1,71 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.Python
+
+# Virtual Environment
+venv/
+env/
+ENV/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment variables
+.env
+.env.local
+
+# Logs
+*.log
+logs/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+tmp/
+temp/
+
+# Archives
+*.zip
+*.tar.gz
+*.rar
+
+# Celery
+celerybeat-schedule
+celerybeat.pid
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Model files (если они большие и не нужны в репозитории)
+# russian_docs_ocr/document_processing/models/**/*.onnx
+# russian_docs_ocr/document_processing/models/**/*.h5
+# russian_docs_ocr/document_processing/models/**/*.mlmodel
+# russian_docs_ocr/document_processing/models/**/*.tflite
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Redis
+dump.rdb

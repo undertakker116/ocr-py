@@ -1,0 +1,38 @@
+# Smart OCR Worker - Dockerfile
+# Celery воркер с ML моделями
+
+FROM python:3.11-slim
+
+LABEL maintainer="Smart OCR"
+LABEL description="Celery воркер для OCR обработки"
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONPATH=/app
+ENV PADDLEOCR_LOG_LEVEL=ERROR
+ENV FLAGS_log_level=3
+
+WORKDIR /app
+
+# Системные зависимости для OpenCV, HEIC и ML
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 \
+    libglib2.0-0 \
+    libsm6 \
+    libxext6 \
+    libxrender-dev \
+    libgomp1 \
+    libheif-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Python зависимости (полный набор для OCR)
+COPY requirements.txt .
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir --retries 10 --timeout 120 -r requirements.txt
+
+# Код приложения
+COPY src/ ./src/
+COPY russian_docs_ocr/ ./russian_docs_ocr/
+
+# Команда запуска переопределяется в docker-compose.yml
+CMD ["celery", "-A", "src.ocr_tasks", "worker", "--loglevel=INFO"]

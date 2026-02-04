@@ -1,0 +1,87 @@
+services:
+  # Redis - брокер сообщений и хранилище результатов
+  redis:
+    image: redis:alpine
+    container_name: smart-ocr-redis
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis-data:/data
+    command: >
+      redis-server 
+      --appendonly yes 
+      --appendfsync everysec
+      --save 60 100
+      --save 300 10
+      --maxmemory 512mb 
+      --maxmemory-policy volatile-ttl
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  # FastAPI сервер
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: smart-ocr-api
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - PYTHONUNBUFFERED=1
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: uvicorn src.api_server:app --host 0.0.0.0 --port 8000 --workers 2
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+
+  # Celery воркер для OCR обработки
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    container_name: smart-ocr-worker
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - PYTHONUNBUFFERED=1
+      - PADDLEOCR_LOG_LEVEL=ERROR
+      - FLAGS_log_level=3
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: >
+      celery -A src.ocr_tasks worker
+      --loglevel=INFO
+      --concurrency=2
+      --pool=prefork
+      --max-tasks-per-child=10
+    volumes:
+      - ocr-models-paddlex:/root/.paddlex
+      - ocr-models-easyocr:/root/.EasyOCR
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '6' #  пропишите ядра !
+          memory: 8G # скок оперативы нужно прописать !
+
+volumes:
+  redis-data:
+  ocr-models-paddlex:
+  ocr-models-easyocr:

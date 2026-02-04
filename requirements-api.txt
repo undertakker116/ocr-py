@@ -1,0 +1,9 @@
+# Зависимости для API сервера (легковесные)
+fastapi
+uvicorn[standard]
+python-multipart
+redis
+celery
+pillow
+pillow-heif
+pydantic
